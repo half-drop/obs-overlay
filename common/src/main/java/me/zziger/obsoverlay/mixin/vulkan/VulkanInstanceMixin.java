@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 
 @Mixin(VulkanInstance.class)
 public class VulkanInstanceMixin {
-    @ModifyArg(method = "<init>(IZZ)V", at = @At(value = "INVOKE", target =
+    @ModifyArg(method = "<init>(Ljava/lang/String;IIZZ)V", at = @At(value = "INVOKE", target =
             "Lorg/lwjgl/vulkan/VkInstanceCreateInfo;ppEnabledLayerNames(Lorg/lwjgl/PointerBuffer;)Lorg/lwjgl/vulkan/VkInstanceCreateInfo;"),
             index = 0)
     private PointerBuffer obsOverlay$enableVulkanLayer(PointerBuffer original) {

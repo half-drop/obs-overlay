@@ -1,5 +1,8 @@
 # Vulkan HUD backend
 
+> [!NOTE]
+> This page documents the 26.3 Vulkan baseline. Its runtime results do not carry over to 26.4. On 26.4, verify a saved OBS Game Capture recording with a dummy private HUD before relying on isolation, first with Minecraft's experimental Prefer DXGI Present setting off.
+
 The `feat/vulkan-26.3` branch adds an experimental Vulkan backend in **2.3.0-beta.1** for **Minecraft 26.3 / Java 25**. The intended capture platform is **Windows x86_64 with OBS Game Capture**. The existing OpenGL implementation remains a separate backend. HUD and screen selection use the same settings and extraction API on both backends.
 
 ## Capture and display order

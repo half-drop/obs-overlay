@@ -23,7 +23,7 @@ public abstract class GuiGraphicsExtractorMixin implements GuiDeferredPolicyAcce
     @Unique private Boolean obsOverlay$preeditHiddenPolicy;
     @Unique private Boolean obsOverlay$hoveredTextHiddenPolicy;
 
-    @Inject(method = "setTooltipForNextFrameInternal(Lnet/minecraft/client/gui/Font;Ljava/util/List;IILnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;Lnet/minecraft/resources/Identifier;ZZ)V",
+    @Inject(method = "setTooltipForNextFrameInternal(Lnet/minecraft/client/gui/Font;Ljava/util/List;IILnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;Lnet/minecraft/resources/Identifier;ZI)V",
             at = @At(value = "FIELD", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;deferredTooltip:Ljava/lang/Runnable;", opcode = Opcodes.PUTFIELD, shift = At.Shift.AFTER))
     private void obsOverlay$captureTooltipPolicy(CallbackInfo ci) {
         // Record only an accepted tooltip; a rejected replacement must retain the previous policy.
@@ -40,7 +40,7 @@ public abstract class GuiGraphicsExtractorMixin implements GuiDeferredPolicyAcce
         obsOverlay$hoveredTextHiddenPolicy = hidden;
     }
 
-    @WrapOperation(method = "extractDeferredElements(IIF)V",
+    @WrapOperation(method = "extractDeferredElements()V",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;componentHoverEffect(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Style;II)V"))
     private void obsOverlay$extractHoverWithPolicy(GuiGraphicsExtractor graphics, Font font, Style style,
                                                   int mouseX, int mouseY, Operation<Void> original) {
@@ -49,15 +49,15 @@ public abstract class GuiGraphicsExtractorMixin implements GuiDeferredPolicyAcce
                 () -> original.call(graphics, font, style, mouseX, mouseY));
     }
 
-    @WrapOperation(method = "extractDeferredElements(IIF)V",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/Renderable;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V"))
+    @WrapOperation(method = "extractDeferredElements()V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/Renderable;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
     private void obsOverlay$extractPreeditWithPolicy(Renderable preedit, GuiGraphicsExtractor graphics,
-                                                    int mouseX, int mouseY, float delta, Operation<Void> original) {
+                                                    Operation<Void> original) {
         GuiOverlayManager.runWithPolicy(obsOverlay$preeditHiddenPolicy,
-                () -> original.call(preedit, graphics, mouseX, mouseY, delta));
+                () -> original.call(preedit, graphics));
     }
 
-    @WrapOperation(method = "extractDeferredElements(IIF)V",
+    @WrapOperation(method = "extractDeferredElements()V",
             at = @At(value = "INVOKE", target = "Ljava/lang/Runnable;run()V"))
     private void obsOverlay$extractTooltipWithPolicy(Runnable tooltip, Operation<Void> original) {
         GuiOverlayManager.runWithPolicy(obsOverlay$tooltipHiddenPolicy, () -> original.call(tooltip));

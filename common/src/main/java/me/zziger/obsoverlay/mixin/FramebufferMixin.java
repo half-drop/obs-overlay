@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(GlStateManager.class)
 public class FramebufferMixin {
     @Inject(method = "_glBindFramebuffer(II)V", at=@At(value = "HEAD"), cancellable = true)
-    private static void bindFramebuffer(int target, int framebuffer, CallbackInfo ci) {
+    private void bindFramebuffer(int target, int framebuffer, CallbackInfo ci) {
         OverlayRenderer renderer = OBSOverlay.getRenderer();
         if (renderer != null && renderer.isFramebufferOverridden()) ci.cancel();
     }

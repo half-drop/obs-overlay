@@ -36,11 +36,11 @@
     "obs_overlay.fabric.mixins.json"
   ],
   "depends": {
-    "fabricloader": ">=0.19.5",
-    "minecraft": "~26.3",
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4",
     "java": ">=25",
-    "cloth-config": ">=26.3.159",
-    "fabric-api": ">=0.161.0"
+    "cloth-config": ">=26.4.162",
+    "fabric-api": ">=0.169.2"
   },
   "suggests": {
     "modmenu": "*"
