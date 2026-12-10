@@ -17,21 +17,21 @@ logoFile = "assets/obs_overlay/icon.png"
 [[dependencies.obs_overlay]]
 modId = "neoforge"
 type = "required"
-versionRange = "[26.3.0.48-beta,)"
+versionRange = "[26.4.0.4-beta,)"
 ordering = "NONE"
 side = "BOTH"
 
 [[dependencies.obs_overlay]]
 modId = "minecraft"
 type = "required"
-versionRange = "[26.3,26.4)"
+versionRange = "[26.4,26.5)"
 ordering = "NONE"
 side = "BOTH"
 
 [[dependencies.obs_overlay]]
 modId = "cloth_config"
 type = "required"
-versionRange = "[26.3.159,)"
+versionRange = "[26.4.162,)"
 ordering = "AFTER"
 side = "BOTH"
 

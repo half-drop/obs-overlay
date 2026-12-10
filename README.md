@@ -10,28 +10,27 @@
 
 ## Installation
 
-This mod is **client-only**.\
-Version **2.3.0-beta.1** targets **Minecraft 26.3**, using **Java 25** on **Windows x86_64**. It adds an experimental **Vulkan** backend alongside the existing **OpenGL** backend.
+This mod is **client-only**. This branch targets **Minecraft 26.4 / Java 25** with the experimental Vulkan and existing OpenGL backends. Keep your 26.3 recording instance separate; do not replace its JAR or settings with a development build from this branch.
 
-Download the Fabric or NeoForge JAR from the [2.3.0-beta.1 prerelease](https://github.com/half-drop/obs-overlay/releases/tag/26.3/2.3.0-beta.1) and place it in your client's `mods` folder together with the matching dependencies below. The release includes `SHA256SUMS`; development builds remain available as [Vulkan branch artifacts](https://github.com/half-drop/obs-overlay/actions?query=branch%3Afeat%2Fvulkan-26.3). Remove the previous OBS Overlay JAR. The Vulkan native library is included in each JAR; installing the Vulkan SDK or registering a system layer is unnecessary.
+Use a successful [26.4 branch build](https://github.com/half-drop/obs-overlay/actions?query=branch%3Aport%2Fminecraft-26.4) with the matching dependencies below. The Vulkan native library is bundled in the JAR; a system-wide Vulkan layer registration is not needed.
 
-For Vulkan, select **Video Settings → Graphics API → Prefer Vulkan** and restart Minecraft. The mod prepares its Vulkan layer before Minecraft creates the graphics device. Use OBS **Game Capture** and check the test icon in both the game and an actual recording. Display Capture and Window Capture can include the final local HUD. See [Vulkan implementation and validation](docs/VULKAN.md) for the capture order, current verification status, and developer build instructions.
+Minecraft 26.4 defaults to Vulkan where supported. Start with **Prefer DXGI Present** off on Windows. In OBS, use **Game Capture** and verify the test icon in a **saved recording** before hiding any private content. Display Capture and Window Capture may include the player's private HUD, and a successful build does not prove capture isolation. See the [Windows recording protocol](docs/WINDOWS_OBS_ACCEPTANCE.md).
 
-The **2.2.0** OpenGL build is available in its [GitHub release](https://github.com/half-drop/obs-overlay/releases/tag/26.3/2.2.0). Vulkan remains experimental; Windows OBS recording validation and strict presentation-resource retirement are still outstanding.
+The published [26.3 Vulkan beta](https://github.com/half-drop/obs-overlay/releases/tag/26.3/2.3.0-beta.1) and [26.3 OpenGL builds](https://github.com/half-drop/obs-overlay/releases/tag/26.3/2.2.0) remain unchanged. The Windows recording result and strict presentation-resource retirement are still outstanding.
 
 ### Dependencies
 
 | Loader | Required dependencies | Optional |
 | --- | --- | --- |
-| Fabric Loader 0.19.5+ | Fabric API 0.161.0+26.3; Cloth Config 26.3.159+ | Mod Menu 21.0.0 |
-| NeoForge 26.3.0.48-beta+ | Cloth Config 26.3.159+ for NeoForge | — |
+| Fabric Loader 0.20.1+ | Fabric API 0.169.2+26.4; Cloth Config 26.4.162+ | Mod Menu 22.0.0-rc.1 |
+| NeoForge 26.4.0.4-beta+ | Cloth Config 26.4.162+ for NeoForge | — |
 
-Use dependency releases that explicitly support Minecraft 26.3.
+Use dependency releases that explicitly support Minecraft 26.4.
 
 ## Features
 
 > [!NOTE]
-> Modern Minecraft uses deferred world and GUI rendering. The Minecraft 26.3 versions support the HUD elements and screens listed below. In-world element and name-tag hiding remain unavailable and are excluded from the settings.
+> Modern Minecraft uses deferred world and GUI rendering. The Minecraft 26.4 port targets the HUD elements and screens listed below. In-world element and name-tag hiding remain unavailable and are excluded from the settings.
 
 This mod lets you hide any combination of the following components:
 
@@ -95,7 +94,7 @@ Use Java 25 and the included Gradle wrapper. Build both native libraries first a
 ./gradlew :fabric:build :neoforge:build
 ```
 
-The installable JARs are `fabric/build/libs/obs_overlay-fabric-2.3.0-beta.1.jar` and `neoforge/build/libs/obs_overlay-neoforge-2.3.0-beta.1.jar`. Files ending in `-sources.jar` contain source code for development.
+The installable JARs are `fabric/build/libs/obs_overlay-fabric-2.3.0-beta.2.jar` and `neoforge/build/libs/obs_overlay-neoforge-2.3.0-beta.2.jar`. Files ending in `-sources.jar` contain source code for development.
 
 ## License
 

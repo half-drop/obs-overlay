@@ -2,11 +2,13 @@ package me.zziger.obsoverlay;
 
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.backend.opengl.GlStateManager;
-import com.mojang.renderpearl.backend.opengl.GlTexture;
+import com.mojang.renderpearl.backend.opengl.FrameBufferAttachment;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import me.zziger.obsoverlay.error.OverlayHookException;
+import me.zziger.obsoverlay.mixin.accessor.GlDeviceAccessor;
+import me.zziger.obsoverlay.mixin.vulkan.FrontendGpuDeviceAccessor;
 import net.minecraft.client.Minecraft;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -50,6 +52,7 @@ final class OpenGlOverlayRenderer extends OverlayRenderer {
             }
             """;
 
+    private final GlStateManager glStateManager;
     private int lastFramebuffer;
     private boolean framebufferOverridden;
     private int shaderProgram;
@@ -66,6 +69,8 @@ final class OpenGlOverlayRenderer extends OverlayRenderer {
             throw new OverlayHookException("OBS Overlay requires OpenGL (current backend: " + backend
                     + "). Set Graphics API to Prefer OpenGL in Video Settings and restart Minecraft.");
         }
+        var device = ((FrontendGpuDeviceAccessor) RenderSystem.getDevice()).obsOverlay$getBackend();
+        glStateManager = ((GlDeviceAccessor) device).obsOverlay$getStateManager();
         OverlayHook.init();
         try {
             initializeFramebuffers();
@@ -159,10 +164,10 @@ final class OpenGlOverlayRenderer extends OverlayRenderer {
         try {
             GL30.glBindFramebuffer(GL_FRAMEBUFFER, id);
             GL30.glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D,
-                    ((GlTexture) framebuffer.getColorTexture()).glId(), 0);
+                    ((FrameBufferAttachment) framebuffer.getColorTexture()).glId(), 0);
             if (framebuffer.getDepthTexture() != null) {
                 GL30.glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D,
-                        ((GlTexture) framebuffer.getDepthTexture()).glId(), 0);
+                        ((FrameBufferAttachment) framebuffer.getDepthTexture()).glId(), 0);
             }
         } finally {
             // Looking up the read FBO must not also change the active draw target.
@@ -184,29 +189,29 @@ final class OpenGlOverlayRenderer extends OverlayRenderer {
     }
 
     private void backupFramebuffer() {
-        lastFramebuffer = GlStateManager.getFrameBuffer(GL_DRAW_FRAMEBUFFER);
+        lastFramebuffer = glStateManager.getFrameBuffer(GL_DRAW_FRAMEBUFFER);
     }
 
     public void beginDraw(OverlayFramebufferType type) {
         OverlayFramebuffer framebuffer = framebuffers.get(type);
         if (framebuffer == null) return;
         backupFramebuffer();
-        GlStateManager._glBindFramebuffer(GL_DRAW_FRAMEBUFFER, getFramebufferId(framebuffer.object));
-        GlStateManager._enableDepthTest();
+        glStateManager._glBindFramebuffer(GL_DRAW_FRAMEBUFFER, getFramebufferId(framebuffer.object));
+        glStateManager._enableDepthTest();
         framebuffer.dirty = true;
         framebufferOverridden = true;
     }
 
     public void beginEmptyDraw() {
         backupFramebuffer();
-        GlStateManager._glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+        glStateManager._glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
         framebufferOverridden = true;
     }
 
     public void endDraw() {
         // Let the framebuffer mixin accept our restore call, including the default FBO (0).
         framebufferOverridden = false;
-        GlStateManager._glBindFramebuffer(GL_DRAW_FRAMEBUFFER, lastFramebuffer);
+        glStateManager._glBindFramebuffer(GL_DRAW_FRAMEBUFFER, lastFramebuffer);
     }
 
     public void onResolutionChanged(Minecraft client) {
@@ -241,9 +246,9 @@ final class OpenGlOverlayRenderer extends OverlayRenderer {
         GL20.glUniform1i(GL20.glGetUniformLocation(shaderProgram, "DepthSampler"), 1);
         GL20.glUniform1i(GL20.glGetUniformLocation(shaderProgram, "OverrideDepth"), overrideDepth ? 1 : 0);
         GL13.glActiveTexture(GL13.GL_TEXTURE0);
-        GL11.glBindTexture(GL_TEXTURE_2D, ((GlTexture) framebuffer.getColorTexture()).glId());
+        GL11.glBindTexture(GL_TEXTURE_2D, ((FrameBufferAttachment) framebuffer.getColorTexture()).glId());
         GL13.glActiveTexture(GL13.GL_TEXTURE1);
-        GL11.glBindTexture(GL_TEXTURE_2D, ((GlTexture) framebuffer.getDepthTexture()).glId());
+        GL11.glBindTexture(GL_TEXTURE_2D, ((FrameBufferAttachment) framebuffer.getDepthTexture()).glId());
         GL30.glBindVertexArray(vertexArray);
         GL11.glDrawArrays(GL_TRIANGLES, 0, 3);
         GL30.glBindVertexArray(0);

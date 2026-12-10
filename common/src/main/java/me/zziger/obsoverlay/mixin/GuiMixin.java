@@ -7,7 +7,7 @@ import me.zziger.obsoverlay.OBSOverlayConfig;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -22,7 +22,7 @@ public class GuiMixin {
         if (OBSOverlayConfig.get().showTestIcon && OBSOverlay.getIsInitialized()) {
             GuiOverlayManager.begin(false);
             try {
-                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("icon/checkmark"), 0, 0, 16, 16);
+                graphics.blitSprite(GuiPipeline.TEXTURED, Identifier.withDefaultNamespace("icon/checkmark"), 0, 0, 16, 16);
             } finally {
                 GuiOverlayManager.end();
             }
