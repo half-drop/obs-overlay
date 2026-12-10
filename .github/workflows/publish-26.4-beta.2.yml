@@ -1,0 +1,76 @@
+name: Publish OBS Overlay 26.4 beta.2
+
+on:
+  push:
+    branches: ['release/26.4-2.3.0-beta.2']
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: obs-overlay-26-4-beta-2-publication
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'half-drop/obs-overlay'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TESTED_SHA: 2a707b96871458eb9663a095b9b9208fc183a622
+      SOURCE_RUN: '48519069904'
+      ARTIFACT_ID: '16389504024'
+      ARTIFACT_SHA256: bef119abaae7a68f752727d2593d3a371fc43784b968f1d08d8d1932e5cf2f89
+      TAG: '26.4/2.3.0-beta.2'
+    steps:
+      - name: Verify and download the exact tested packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          endpoint="repos/$GITHUB_REPOSITORY"
+          gh api "$endpoint/actions/runs/$SOURCE_RUN" |
+            jq -e --arg sha "$TESTED_SHA" '.head_sha == $sha and .conclusion == "success"'
+          gh api "$endpoint/actions/artifacts/$ARTIFACT_ID" |
+            jq -e --arg sha "$TESTED_SHA" --arg digest "sha256:$ARTIFACT_SHA256" --argjson run "$SOURCE_RUN" '
+              .name == "obs-overlay-26.4-2.3.0-beta.2" and
+              .expired == false and .digest == $digest and
+              .workflow_run.id == $run and .workflow_run.head_sha == $sha
+            '
+          gh api "$endpoint/actions/artifacts/$ARTIFACT_ID/zip" > ci.zip
+          printf '%s  ci.zip\n' "$ARTIFACT_SHA256" | sha256sum --strict -c -
+          mkdir release
+          unzip -q ci.zip -d release
+          cd release
+          test "$(find . -mindepth 1 -maxdepth 1 -type f | wc -l)" -eq 3
+          test -s obs_overlay-fabric-2.3.0-beta.2-26.4.jar
+          test -s obs_overlay-neoforge-2.3.0-beta.2-26.4.jar
+          sha256sum --strict -c SHA256SUMS
+      - name: Publish the verified artifacts as a prerelease
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "A release already exists; refusing to replace it."
+            exit 1
+          fi
+          existing="$(git ls-remote --refs "https://github.com/$GITHUB_REPOSITORY.git" "refs/tags/$TAG")"
+          if [ -n "$existing" ]; then
+            echo "The tag already exists; refusing to change it."
+            exit 1
+          fi
+          cat > RELEASE_NOTES.md <<'NOTES'
+          Experimental OBS Overlay port for Minecraft 26.4. Requires Java 25 and matching [Fabric or NeoForge dependencies](https://github.com/half-drop/obs-overlay/blob/2a707b96871458eb9663a095b9b9208fc183a622/README.md#dependencies). The Fabric and NeoForge JARs each include x86-64 Windows and Linux Vulkan libraries. Verify the JAR using the attached SHA256SUMS.
+
+          The update adapts chat, HUD, tooltips, the GUI pipeline, Vulkan initialization and OpenGL device state to 26.4. The [exact published commit passed CI](https://github.com/half-drop/obs-overlay/actions/runs/48519069904) for both loader packages and both native builds. A Linux Fabric smoke test applied all 25 project Mixins but did not validate rendered frames. NeoForge runtime was not tested.
+
+          **Windows OBS Game Capture and saved-MKV isolation are not validated.** Keep a separate 26.3 recording instance. Before using 26.4 for a stream, follow the [Windows recording acceptance procedure](https://github.com/half-drop/obs-overlay/blob/2a707b96871458eb9663a095b9b9208fc183a622/docs/WINDOWS_OBS_ACCEPTANCE.md) with a dummy private HUD, and inspect the saved recording. Start with Minecraft's experimental `Prefer DXGI Present` setting off. In-world hiding remains unavailable, and strict Vulkan presentation-resource retirement remains outstanding.
+          NOTES
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$TESTED_SHA" \
+            --title '2.3.0-beta.2 - Minecraft 26.4' --prerelease --latest=false \
+            --notes-file RELEASE_NOTES.md release/obs_overlay-fabric-2.3.0-beta.2-26.4.jar \
+            release/obs_overlay-neoforge-2.3.0-beta.2-26.4.jar release/SHA256SUMS
+          published="$(git ls-remote --refs "https://github.com/$GITHUB_REPOSITORY.git" "refs/tags/$TAG" | cut -f1)"
+          test "$published" = "$TESTED_SHA"
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url,isPrerelease,isDraft,assets |
+            jq -e '.isPrerelease and (.isDraft | not) and (.assets | length == 3)'
